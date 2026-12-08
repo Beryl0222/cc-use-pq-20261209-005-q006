@@ -1,0 +1,134 @@
+[
+  {
+    "type": "open",
+    "batch": "Open",
+    "source": "Board",
+    "at": "2026-12-04",
+    "version": 1
+  },
+  {
+    "type": "sample",
+    "booth": "Main",
+    "product": "Tea",
+    "origin": "Hill",
+    "lot": "T1",
+    "grams": 3000,
+    "labels": [
+      {
+        "locale": "zh",
+        "name": "山岚茶"
+      },
+      {
+        "locale": "en",
+        "name": "Hill Tea"
+      }
+    ]
+  },
+  {
+    "type": "sample",
+    "booth": "Main",
+    "product": "Grain",
+    "origin": "Brook",
+    "lot": "G1",
+    "grams": 2500,
+    "labels": [
+      {
+        "locale": "zh",
+        "name": "清溪谷物"
+      }
+    ]
+  },
+  {
+    "type": "seal",
+    "batch": "Open",
+    "expected": 2
+  },
+  {
+    "type": "open",
+    "batch": "Open",
+    "source": "Board",
+    "at": "2026-12-04",
+    "version": 1
+  },
+  {
+    "type": "sample",
+    "booth": "Main",
+    "product": "Tea",
+    "origin": "Hill",
+    "lot": "T1",
+    "grams": 3000,
+    "labels": [
+      {
+        "locale": "zh",
+        "name": "山岚茶"
+      },
+      {
+        "locale": "en",
+        "name": "Hill Tea"
+      }
+    ]
+  },
+  {
+    "type": "sample",
+    "booth": "Main",
+    "product": "Grain",
+    "origin": "Brook",
+    "lot": "G1",
+    "grams": 2500,
+    "labels": [
+      {
+        "locale": "zh",
+        "name": "清溪谷物"
+      }
+    ]
+  },
+  {
+    "type": "seal",
+    "batch": "Open",
+    "expected": 2
+  },
+  {
+    "type": "open",
+    "batch": "GuestStart",
+    "source": "Guest",
+    "at": "2026-12-05",
+    "version": 1
+  },
+  {
+    "type": "sample",
+    "booth": "Guest",
+    "product": "Grain",
+    "origin": "Brook",
+    "lot": "G2",
+    "grams": 1250,
+    "labels": [
+      {
+        "locale": "zh",
+        "name": "清溪谷物"
+      }
+    ]
+  },
+  {
+    "type": "seal",
+    "batch": "GuestStart",
+    "expected": 1
+  },
+  {
+    "type": "open",
+    "batch": "Close",
+    "source": "Board",
+    "at": "2026-12-10",
+    "version": 3
+  },
+  {
+    "type": "withdraw",
+    "booth": "Main",
+    "lot": "T1",
+    "reason": "撤下甲样"
+  },
+  {
+    "type": "seal",
+    "batch": "Close",
+    "expected": 1
+  }
+]

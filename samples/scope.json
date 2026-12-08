@@ -1,0 +1,72 @@
+{
+  "booths": [
+    {
+      "id": "Main",
+      "hall": "North",
+      "title": "北厅样品台",
+      "maximum": 9000
+    },
+    {
+      "id": "Guest",
+      "hall": "South",
+      "title": "合办样品台",
+      "maximum": 4000
+    }
+  ],
+  "origins": [
+    {
+      "id": "Hill",
+      "product": "Tea",
+      "names": [
+        {
+          "locale": "zh",
+          "name": "山岚茶"
+        },
+        {
+          "locale": "en",
+          "name": "Hill Tea"
+        }
+      ]
+    },
+    {
+      "id": "Brook",
+      "product": "Grain",
+      "names": [
+        {
+          "locale": "zh",
+          "name": "清溪谷物"
+        },
+        {
+          "locale": "en",
+          "name": "Brook Grain"
+        }
+      ]
+    }
+  ],
+  "permits": [
+    {
+      "source": "Board",
+      "booth": "Main",
+      "origin": "Hill",
+      "from": "2026-12-01",
+      "until": "2026-12-12",
+      "maximum": 6500
+    },
+    {
+      "source": "Board",
+      "booth": "Main",
+      "origin": "Brook",
+      "from": "2026-12-01",
+      "until": "2026-12-30",
+      "maximum": 6000
+    },
+    {
+      "source": "Guest",
+      "booth": "Guest",
+      "origin": "Brook",
+      "from": "2026-12-01",
+      "until": "2026-12-20",
+      "maximum": 3000
+    }
+  ]
+}

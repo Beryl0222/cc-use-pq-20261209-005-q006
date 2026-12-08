@@ -1,0 +1,9 @@
+{
+  "name": "First",
+  "date": "2026-12-09",
+  "locale": "zh",
+  "booths": [
+    "Main",
+    "Guest"
+  ]
+}

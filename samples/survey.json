@@ -1,0 +1,20 @@
+{
+  "booth": "Main",
+  "date": "2026-12-09",
+  "measured": [
+    {
+      "source": "Board",
+      "booth": "Main",
+      "lot": "T1",
+      "grams": 3000,
+      "shelf": "A"
+    },
+    {
+      "source": "Board",
+      "booth": "Main",
+      "lot": "G1",
+      "grams": 2400,
+      "shelf": "B"
+    }
+  ]
+}

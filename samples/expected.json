@@ -1,0 +1,26 @@
+{
+  "name": "Morning",
+  "entries": [
+    {
+      "source": "Board",
+      "batch": "Open",
+      "version": 1,
+      "date": "2026-12-04",
+      "status": "accepted"
+    },
+    {
+      "source": "Guest",
+      "batch": "GuestStart",
+      "version": 1,
+      "date": "2026-12-05",
+      "status": "accepted"
+    },
+    {
+      "source": "Board",
+      "batch": "Close",
+      "version": 3,
+      "date": "2026-12-10",
+      "status": "accepted"
+    }
+  ]
+}
