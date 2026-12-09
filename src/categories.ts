@@ -1,9 +1,10 @@
 import type { Ledger } from "./ledger.js";
 import { review,type Request } from "./cards.js";
 import { order } from "./fields.js";
+import type { RestrictionBoard } from "./restrictions.js";
 
-export function productGroups(ledger:Ledger,selection:Request){
-  const applicable=review(ledger,selection);
+export function productGroups(ledger:Ledger,selection:Request,board?:RestrictionBoard){
+  const applicable=review(ledger,selection,board);
   type Item=typeof applicable.passing[number];
   const collections=new Map<string,{product:string;represented:Map<string,Set<string>>;cases:Item[];notAvailable:number}>();
   function group(product:string){

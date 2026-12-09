@@ -3,6 +3,7 @@ import { checksum,id,list,note,object,order } from "./fields.js";
 import type { Intake } from "./input.js";
 import { request,sealCards } from "./cards.js";
 import { need } from "./wire.js";
+import type { RestrictionBoard } from "./restrictions.js";
 
 function escape(text:string){
   return text.replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;")
@@ -34,11 +35,11 @@ function boothSections(cards:Card[]){
   });
 }
 
-export function printable(report:Intake,data:unknown) {
+export function printable(report:Intake,data:unknown,board?:RestrictionBoard) {
   const row=object(data,["title","request"]);
   const title=note(row.title,"title",100);
   const selected=request(row.request);
-  const verified=sealCards(report,selected);
+  const verified=sealCards(report,selected,board);
   const html=[cardHeading(title,selected.locale),...boothSections(verified.cards),"</body></html>",""].join("\n");
   const bytes=Buffer.byteLength(html);
   need(bytes<=12*1024*1024,"print_limit",0,"打印清单超过容量限制");
@@ -61,11 +62,11 @@ export function selectionLabels(raw:unknown){
   });
 }
 
-export function filterPrint(report:Intake,data:unknown,selection:unknown){
+export function filterPrint(report:Intake,data:unknown,selection:unknown,board?:RestrictionBoard){
   const filter=selectionLabels(selection);
   const value=object(data,["title","request"]);
   const find=request(value.request);
-  const verified=sealCards(report,find);
+  const verified=sealCards(report,find,board);
   const known=new Map(verified.cards.map(item=>[[item.booth,item.source,item.lot].join("/"),item]));
   need(new Set(filter).size===filter.length,"selection",0,"打印选择重复");
   const cards=filter.map((key,index)=>{

@@ -2,6 +2,7 @@ import { count,day,language,id,list,object,distinct,order } from "./fields.js";
 import { need } from "./wire.js";
 import { review } from "./cards.js";
 import type { Ledger } from "./ledger.js";
+import type { RestrictionBoard } from "./restrictions.js";
 
 function appointment(value:unknown){
   const row=object(value,["id","booth","date","locales","minimum"]);
@@ -18,13 +19,13 @@ export function inspections(value:unknown){
   return {id:id(row.id,"id"),appointments};
 }
 
-export function inspection(ledger:Ledger,input:ReturnType<typeof inspections>) {
+export function inspection(ledger:Ledger,input:ReturnType<typeof inspections>,board?:RestrictionBoard) {
   const plans=[];
   const observed={ready:0,hold:0};
   for(const row of input.appointments){
     const {id,date,booth,minimum}=row;
     const locales=row.locales.map(locale=>{
-      const portion=review(ledger,{name:id,date,booths:[booth],locale});
+      const portion=review(ledger,{name:id,date,booths:[booth],locale},board);
       return {locale,passing:portion.passing.length,held:portion.hold.length,
         short:Math.max(0,minimum-portion.passing.length),proof:portion.passing.slice(0,minimum).map(row=>row.proof)};
     });

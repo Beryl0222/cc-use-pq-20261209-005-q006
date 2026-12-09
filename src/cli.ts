@@ -19,29 +19,36 @@ import { language } from "./fields.js";
 import { compareSources,selectProofs } from "./crosscheck.js";
 
 import { productGroups } from "./categories.js";
+import {
+  loadRestrictions,evaluateRequest,evaluateCertificate,transition,
+  type RestrictionBoard,type LoadedRestrictions,
+} from "./restrictions.js";
+
+const restrictionFlags=["restrictions","notices","limits","prior-restrictions","prior-notices","certificate","salvage"] as const;
 
 const commands={
-  products:["request"],
+  products:["request","restrictions","notices","limits"],
   "compare-sources":["other"],
   dossier:["selection"],
-  tour:["tour"],
-  density:["date","locale","hall"],
+  tour:["tour","restrictions","notices","limits"],
+  density:["date","locale","hall","restrictions","notices","limits"],
   changes:["comparison"],
-  sessions:["sessions"],
-  print:["layout","output"],
+  sessions:["sessions","restrictions","notices","limits"],
+  print:["layout","output","restrictions","notices","limits"],
   "print-check":["layout","manifest"],
-  "print-selected":["layout","selection","output"],
+  "print-selected":["layout","selection","output","restrictions","notices","limits"],
   receiving:["expected"],
   "close-receiving":["expected","output"],
   "verify-receiving":["expected","proof"],
-  inspection:["appointments"],
+  inspection:["appointments","restrictions","notices","limits"],
   inspect:["salvage"],
   compare:["widths"],
+  "compare-notices":["widths","restrictions","notices","limits"],
   encode:["entries","output"],
   booth:["booth","date"],
-  review:["request"],
-  seal:["request","output"],
-  verify:["certificate"],
+  review:["request","restrictions","notices","limits"],
+  seal:["request","output","restrictions","notices","limits"],
+  verify:["certificate","restrictions","notices","limits"],
   lot:["booth","source","lot"],
   locate:["from","to"],
   history:["booth","from","to"],
@@ -49,7 +56,20 @@ const commands={
   versions:["source","first","last"],
   reconcile:["survey"],
   shelves:["survey"],
+  restrictions:["request",...restrictionFlags],
+  restrict:["request",...restrictionFlags],
+  restriction:["request",...restrictionFlags],
+  notices:["request",...restrictionFlags],
+  notice:["request",...restrictionFlags],
+  halt:["request",...restrictionFlags],
+  limits:["request",...restrictionFlags],
+  spot:["request",...restrictionFlags],
 } as const;
+
+/** 同一柜台限用办理入口的全部命令名（含语义别名）。 */
+const counterCommands:readonly string[]=[
+  "restrictions","restrict","restriction","notices","notice","halt","limits","spot",
+];
 
 type Command=keyof typeof commands;
 const general=["file","scope","chunk"];
@@ -95,8 +115,93 @@ function receiptStatus(value:string|undefined){
   return value as Receipt["status"];
 }
 
+function restrictionPath(opts:Options):string|undefined{
+  return opts.optional("restrictions")??opts.optional("notices")??opts.optional("limits");
+}
+
+async function optionalBoard(opts:Options):Promise<RestrictionBoard|undefined>{
+  const path=restrictionPath(opts);
+  if(path===undefined) return undefined;
+  const loaded=await loadRestrictions(path,opts.number("chunk",1,1024*1024,8192),false);
+  need(!loaded.failure,"restriction_incomplete",loaded.failure?.at??0,
+    "限用通知未完整收齐："+(loaded.failure?.message??""));
+  return loaded.board;
+}
+
+async function compareNoticeWidths(opts:Options){
+  const path=restrictionPath(opts);
+  need(path,"restrictions",0,"缺少 --restrictions 限用通知文件");
+  const widths=opts.value("widths","1,83,4096").split(",").map(value=>{
+    need(/^[1-9][0-9]{0,6}$/.test(value),"width",0,"读取宽度无效");
+    return count(Number(value),"width",1,1024*1024);
+  });
+  need(widths.length>=2&&widths.length<=6&&new Set(widths).size===widths.length,"widths",0,"指定两至六个不同读取宽度");
+  const results=[];
+  for(const width of widths){
+    const result=await loadRestrictions(path,width,true);
+    results.push({width,fileDigest:result.digest,boardDigest:result.board.digest(),
+      events:result.events,active:result.board.ids(),withdrawn:result.board.withdrawnIds(),
+      failure:result.failure});
+  }
+  const first=results[0];
+  return {same:results.every(row=>row.boardDigest===first.boardDigest&&row.fileDigest===first.fileDigest&&
+    JSON.stringify(row.active)===JSON.stringify(first.active)&&JSON.stringify(row.withdrawn)===JSON.stringify(first.withdrawn)),
+    results};
+}
+
+async function restrictionsCounter(scope:Scope,report:Awaited<ReturnType<typeof intake>>,opts:Options){
+  const path=restrictionPath(opts);
+  need(path,"restrictions",0,"缺少 --restrictions 限用通知文件");
+  // 柜台查询允许坏尾降级：完整收到的通知继续有效，未收齐的整份通知不生效，
+  // 并在 collection.failure 中保留位置与原因；此时判定回落到此前核准范围。
+  const salvageFlag=opts.optional("salvage");
+  const salvage=salvageFlag===undefined?true:salvageFlag==="yes";
+  need(!salvageFlag||salvageFlag==="yes"||salvageFlag==="no","salvage",0,"选项需要 yes 或 no");
+  const loaded:LoadedRestrictions=await loadRestrictions(path,
+    opts.number("chunk",1,1024*1024,8192),salvage);
+  const board=loaded.board;
+  const priorPath=opts.optional("prior-restrictions")??opts.optional("prior-notices");
+  const prior=priorPath?await loadRestrictions(priorPath,
+    opts.number("chunk",1,1024*1024,8192),true):undefined;
+  const priorBoard=prior?.board;
+  const certPath=opts.optional("certificate");
+  const requestPath=opts.optional("request");
+  if(certPath){
+    const certificate=await configuration(certPath,8*1024*1024);
+    // 先按证书自带的签发时证据原样复算（早场/晚场旧凭据不受后续通知变化影响），
+    // 再用当前有效通知板给出柜台去留判定。
+    const verified=verifyCards(report,certificate);
+    const verdict=evaluateCertificate(scope,certificate,board);
+    const base=priorBoard?evaluateCertificate(scope,certificate,priorBoard):undefined;
+    const delta=base?transition(base.verdicts,verdict.verdicts):undefined;
+    return {mode:"certificate",verified,collection:collectionOf(loaded),
+      restrictions:board.report(),
+      ...(priorBoard?{prior:{digest:priorBoard.digest(),collection:collectionOf(prior!)}}:{}),
+      find:verdict.find,seal:verdict.seal,sessions:verdict.sessions,
+      stop:verdict.stop,continuing:verdict.continuing,
+      ...(delta?{changes:delta.changes,reissue:delta.reissue,stillStopped:delta.stillStopped}:{})};
+  }
+  if(requestPath){
+    const find=request(await configuration(requestPath));
+    const query=evaluateRequest(report.ledger,find,board);
+    const base=priorBoard?evaluateRequest(report.ledger,find,priorBoard):undefined;
+    const delta=base?transition(base.verdicts,query.verdicts):undefined;
+    const {review:checked,...rest}=query;
+    return {mode:"request",collection:collectionOf(loaded),...rest,review:checked,
+      ...(priorBoard?{prior:{digest:priorBoard.digest(),collection:collectionOf(prior!)}}:{}),
+      ...(delta?{changes:delta.changes,reissue:delta.reissue,stillStopped:delta.stillStopped}:{})};
+  }
+  return {mode:"board",collection:collectionOf(loaded),restrictions:board.report()};
+}
+
+function collectionOf(loaded:LoadedRestrictions){
+  return {source:loaded.source,length:loaded.length,read:loaded.read,digest:loaded.digest,
+    events:loaded.events,complete:loaded.failure===null,failure:loaded.failure};
+}
+
 async function execute(command:Command,opts:Options){
   if(command==="shelves") return surveyChecks(survey(await configuration(opts.value("survey"),5*1024*1024)));
+  if(command==="compare-notices") return compareNoticeWidths(opts);
   const scope=new Scope(await configuration(opts.value("scope")));
   if(command==="booth") return scope.report(opts.id("booth"),day(opts.value("date")));
   if(command==="encode"){
@@ -121,19 +226,30 @@ async function execute(command:Command,opts:Options){
   const report=await intake(file,scope,opts.number("chunk",1,1024*1024,8192),
     command==="inspect"&&opts.boolean("salvage"));
   const ledger=report.ledger;
+  const counterCommand=counterCommands.includes(command);
+  const board=counterCommand?undefined:await optionalBoard(opts);
   switch(command){
-    case "tour": return plan(ledger,tour(await configuration(opts.value("tour"))));
-    case "density": return density(ledger,{date:day(opts.value("date")),locale:language(opts.value("locale")),hall:opts.optional("hall")});
+    case "restrictions":
+    case "restrict":
+    case "restriction":
+    case "notices":
+    case "notice":
+    case "halt":
+    case "limits":
+    case "spot":
+      return restrictionsCounter(scope,report,opts);
+    case "tour": return plan(ledger,tour(await configuration(opts.value("tour"))),board);
+    case "density": return density(ledger,{date:day(opts.value("date")),locale:language(opts.value("locale")),hall:opts.optional("hall")},board);
     case "changes":{
       const {before,after}=comparison(await configuration(opts.value("comparison")));
       return difference(ledger,before,after);
     }
-    case "sessions": return sessionCoverage(ledger,await configuration(opts.value("sessions")));
-    case "inspection": return inspection(ledger,inspections(await configuration(opts.value("appointments"))));
+    case "sessions": return sessionCoverage(ledger,await configuration(opts.value("sessions")),board);
+    case "inspection": return inspection(ledger,inspections(await configuration(opts.value("appointments"))),board);
     case "print":
     case "print-selected":{
       const input=await configuration(opts.value("layout"));
-      const output=command==="print"?printable(report,input):filterPrint(report,input,await configuration(opts.value("selection")));
+      const output=command==="print"?printable(report,input,board):filterPrint(report,input,await configuration(opts.value("selection")),board);
       if(opts.optional("output")) await save(opts.value("output"),output.html);
       const {html,...receipt}=output;
       return receipt;
@@ -157,15 +273,15 @@ async function execute(command:Command,opts:Options){
       const documents=await original(file,report,proofs);
       return {...summary,documents};
     }
-    case "products": return productGroups(ledger,request(await configuration(opts.value("request"))));
+    case "products": return productGroups(ledger,request(await configuration(opts.value("request"))),board);
     case "inspect": return issueSummary(report);
-    case "review": return review(ledger,request(await configuration(opts.value("request"))));
+    case "review": return review(ledger,request(await configuration(opts.value("request"))),board);
     case "seal":{
-      const cards=sealCards(report,request(await configuration(opts.value("request"))));
+      const cards=sealCards(report,request(await configuration(opts.value("request"))),board);
       if(opts.optional("output")) await save(opts.value("output"),pretty(cards));
       return cards;
     }
-    case "verify": return verifyCards(report,await configuration(opts.value("certificate"),8*1024*1024));
+    case "verify": return verifyCards(report,await configuration(opts.value("certificate"),8*1024*1024),board);
     case "locate": return locate(report,{from:opts.number("from",0,report.length),to:opts.number("to",0,report.length)});
     case "lot":{
       const item=ledger.get(opts.id("source"),opts.id("booth"),opts.id("lot"));

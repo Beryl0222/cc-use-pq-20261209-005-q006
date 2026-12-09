@@ -1,0 +1,98 @@
+[
+  {
+    "type": "open",
+    "batch": "MorningOpen",
+    "source": "Board",
+    "at": "2026-12-04",
+    "version": 1
+  },
+  {
+    "type": "sample",
+    "booth": "NorthPod",
+    "product": "Tea",
+    "origin": "Hill",
+    "lot": "M1",
+    "grams": 3000,
+    "labels": [
+      { "locale": "zh", "name": "山岚茶" },
+      { "locale": "en", "name": "Hill Tea" }
+    ]
+  },
+  {
+    "type": "sample",
+    "booth": "NorthPod",
+    "product": "Grain",
+    "origin": "Brook",
+    "lot": "M2",
+    "grams": 2500,
+    "labels": [
+      { "locale": "zh", "name": "清溪谷物" },
+      { "locale": "en", "name": "Brook Grain" }
+    ]
+  },
+  {
+    "type": "seal",
+    "batch": "MorningOpen",
+    "expected": 2
+  },
+  {
+    "type": "open",
+    "batch": "EastStart",
+    "source": "Guest",
+    "at": "2026-12-05",
+    "version": 1
+  },
+  {
+    "type": "sample",
+    "booth": "EastPod",
+    "product": "Grain",
+    "origin": "Brook",
+    "lot": "E1",
+    "grams": 1200,
+    "labels": [
+      { "locale": "zh", "name": "清溪谷物" },
+      { "locale": "en", "name": "Brook Grain" }
+    ]
+  },
+  {
+    "type": "sample",
+    "booth": "EastPod",
+    "product": "Grain",
+    "origin": "Brook",
+    "lot": "E2",
+    "grams": 1200,
+    "labels": [
+      { "locale": "zh", "name": "清溪谷物" },
+      { "locale": "en", "name": "Brook Grain" }
+    ]
+  },
+  {
+    "type": "seal",
+    "batch": "EastStart",
+    "expected": 2
+  },
+  {
+    "type": "open",
+    "batch": "WestStart",
+    "source": "Partner",
+    "at": "2026-12-06",
+    "version": 1
+  },
+  {
+    "type": "sample",
+    "booth": "WestPod",
+    "product": "Tea",
+    "origin": "Hill",
+    "lot": "W1",
+    "grams": 1500,
+    "labels": [
+      { "locale": "zh", "name": "山岚茶" },
+      { "locale": "en", "name": "Hill Tea" }
+    ]
+  },
+  {
+    "type": "seal",
+    "batch": "WestStart",
+    "expected": 1
+  }
+]

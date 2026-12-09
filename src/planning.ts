@@ -2,6 +2,7 @@ import { count,day,distinct,id,language,list,object,order } from "./fields.js";
 import { need } from "./wire.js";
 import type { Ledger } from "./ledger.js";
 import { review } from "./cards.js";
+import type { RestrictionBoard } from "./restrictions.js";
 
 function tourStop(raw:unknown){
   const row=object(raw,["id","booth","date","locale","maxWeight","origins","limit"]);
@@ -17,11 +18,11 @@ export function tour(raw:unknown){
   return {id:id(row.id,"tour"),stops};
 }
 
-export function plan(ledger:Ledger,input:ReturnType<typeof tour>){
+export function plan(ledger:Ledger,input:ReturnType<typeof tour>,board?:RestrictionBoard){
   const stations=[];
   for(const stop of input.stops){
     const {id,date,locale,booth,origins,maxWeight,limit}=stop;
-    const check=review(ledger,{name:id,date,locale,booths:[booth]});
+    const check=review(ledger,{name:id,date,locale,booths:[booth]},board);
     const wanted=new Set(origins);
     const selected=[];
     const held=[];
@@ -40,11 +41,11 @@ export function plan(ledger:Ledger,input:ReturnType<typeof tour>){
   return {tour:input.id,stations};
 }
 
-export function density(ledger:Ledger,window:{date:string;locale:string;hall?:string}){
+export function density(ledger:Ledger,window:{date:string;locale:string;hall?:string},board?:RestrictionBoard){
   const halls=new Map<string,{hall:string;booths:number;eligible:number;grams:number;held:number;origins:Set<string>}>();
   const booths=ledger.scope.list().filter(item=>window.hall===undefined||item.hall===window.hall);
   for(const info of booths){
-    const check=review(ledger,{name:"density",date:window.date,locale:window.locale,booths:[info.id]});
+    const check=review(ledger,{name:"density",date:window.date,locale:window.locale,booths:[info.id]},board);
     const current=halls.get(info.hall)??{hall:info.hall,booths:0,eligible:0,grams:0,held:0,origins:new Set<string>()};
     current.booths++;
     current.eligible+=check.passing.length;

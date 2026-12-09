@@ -1,0 +1,10 @@
+[
+  {
+    "type": "restrict",
+    "id": "N-EAST-B",
+    "hall": "East",
+    "from": "2026-12-09",
+    "until": "2026-12-11",
+    "lots": ["E1", "E2"]
+  }
+]
